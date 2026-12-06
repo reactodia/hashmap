@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,13 +21,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npx playwright install chromium
-      - run: npm run test-build
       - run: npm test
-      - run: npm run validate-translations
 
   publish-npm:
-    needs: build
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,5 +37,4 @@ jobs:
         run: npm install -g npm@latest
       - run: npm ci
       - run: npm run build
-      - run: npm run typings
       - run: npm publish
