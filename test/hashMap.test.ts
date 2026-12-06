@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { HashMap, HashSet } from '../src/hashMap.js';
-import { hashTuple } from '../src/hashCode.js';
+import { HashMap } from '../src/hashMap.js';
+import { Edge, hashEdge, equalEdges, compareEdges } from './hashCommon.js';
 
 describe('HashMap', () => {
     it('allows to set and get items by key', () => {
@@ -168,188 +168,39 @@ describe('HashMap', () => {
             [4, 'D'],
         ]);
     });
-});
 
-describe('HashSet', () => {
-    it('allows to add items', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        edges.add({ from: 'A', to: 'B', type: 1 });
-        edges.add({ from: 'A', to: 'B', type: 2 });
-        edges.add({ from: 'A', to: 'C', type: 1 });
-        edges.add({ from: 'D', to: 'B', type: 1 });
+    it('supports getOrInsert and getOrInsertComputed', () => {
+        const edges = new HashMap<Edge, number>(hashEdge, equalEdges);
+        edges.set({ from: 'A', to: 'B', type: 1 }, 10);
+        edges.set({ from: 'A', to: 'B', type: 2 }, 20);
+        edges.set({ from: 'A', to: 'C', type: 1 }, 30);
+        edges.set({ from: 'D', to: 'B', type: 1 }, 40);
 
-        expect(edges.has({ from: 'A', to: 'B', type: 1 })).toBe(true);
-        expect(edges.has({ from: 'A', to: 'B', type: 2 })).toBe(true);
-        expect(edges.has({ from: 'A', to: 'C', type: 1 })).toBe(true);
-        expect(edges.has({ from: 'D', to: 'B', type: 1 })).toBe(true);
+        const existing = edges.getOrInsert({ from: 'A', to: 'B', type: 1 }, 50);
+        expect(existing).toEqual(10);
+        expect(edges.size).toEqual(4);
 
-        expect(edges.has({ from: 'A', to: 'B', type: 3 })).toBe(false);
-        expect(edges.has({ from: 'D', to: 'C', type: 1 })).toBe(false);
-    });
+        const inserted = edges.getOrInsert({ from: 'A', to: 'F', type: 1 }, 60);
+        expect(inserted).toEqual(60);
+        expect(edges.size).toEqual(5);
 
-    it('allows add already existing items', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        edges.add({ from: 'A', to: 'B', type: 1 });
-        edges.add({ from: 'E', to: 'F', type: 5 });
+        const computeValue = (edge: Edge) => 70 + edge.type;
+        const computed1 = edges.getOrInsertComputed({ from: 'A', to: 'B', type: 3 }, computeValue);
+        expect(computed1).toEqual(73);
+        expect(edges.size).toEqual(6);
 
-        edges.add({ from: 'A', to: 'B', type: 1 });
+        const computed2 = edges.getOrInsertComputed({ from: 'A', to: 'B', type: 4 }, computeValue);
+        expect(computed2).toEqual(74);
+        expect(edges.size).toEqual(7);
 
-        expect(edges.size).toBe(2);
-        expect(edges.has({ from: 'A', to: 'B', type: 1 })).toBe(true);
-    });
-
-    it('returns itself from add()', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        expect(edges.add({ from: 'A', to: 'B', type: 1 })).toBe(edges);
-    });
-
-    it('deletes items', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        edges.add({ from: 'A', to: 'B', type: 1 });
-        edges.add({ from: 'A', to: 'B', type: 2 });
-        edges.add({ from: 'A', to: 'C', type: 1 });
-        edges.add({ from: 'D', to: 'B', type: 1 });
-
-        expect(edges.delete({ from: 'A', to: 'B', type: 1 })).toBe(true);
-        expect(edges.delete({ from: 'A', to: 'B', type: 3 })).toBe(false);
-
-        expect(edges.size).toBe(3);
-        expect(edges.has({ from: 'A', to: 'B', type: 1 })).toBe(false);
-        expect(edges.has({ from: 'A', to: 'B', type: 2 })).toBe(true);
-    });
-
-    it('can be cleared', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        edges.add({ from: 'A', to: 'B', type: 1 });
-        edges.add({ from: 'A', to: 'B', type: 2 });
-        edges.add({ from: 'A', to: 'C', type: 1 });
-        edges.add({ from: 'D', to: 'B', type: 1 });
-
-        edges.clear();
-        expect(edges.size).toBe(0);
-        expect(edges.has({ from: 'A', to: 'B', type: 1 })).toBe(false);
-        expect(edges.has({ from: 'A', to: 'B', type: 2 })).toBe(false);
-    });
-
-    it('can be cloned', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        edges.add({ from: 'A', to: 'B', type: 1 });
-        edges.add({ from: 'A', to: 'B', type: 2 });
-        edges.add({ from: 'A', to: 'C', type: 1 });
-        edges.add({ from: 'D', to: 'B', type: 1 });
-
-        const clone = edges.clone();
-        edges.clear();
-
-        expect(clone.size).toBe(4);
-        expect(clone.has({ from: 'A', to: 'B', type: 1 })).toBe(true);
-    });
-
-    it('can be enumerated', () => {
-        const edges = new HashSet<Edge>(hashEdge, equalEdges);
-        edges.add({ from: 'A', to: 'B', type: 1 });
-        edges.add({ from: 'A', to: 'B', type: 2 });
-        edges.add({ from: 'A', to: 'C', type: 1 });
-        edges.add({ from: 'D', to: 'B', type: 1 });
-
-        const keys = Array.from(edges.keys()).sort(compareEdges);
-        expect(keys).toEqual([
-            { from: 'A', to: 'B', type: 1 },
-            { from: 'A', to: 'B', type: 2 },
-            { from: 'A', to: 'C', type: 1 },
-            { from: 'D', to: 'B', type: 1 },
-        ]);
-
-        const values = Array.from(edges.values()).sort(compareEdges);
-        expect(values).toEqual([
-            { from: 'A', to: 'B', type: 1 },
-            { from: 'A', to: 'B', type: 2 },
-            { from: 'A', to: 'C', type: 1 },
-            { from: 'D', to: 'B', type: 1 },
-        ]);
-
-        const entries = Array.from(edges.entries()).sort((a, b) => compareEdges(a[0], b[0]));
-        expect(entries).toEqual([
-            [{ from: 'A', to: 'B', type: 1 }, { from: 'A', to: 'B', type: 1 }],
-            [{ from: 'A', to: 'B', type: 2 }, { from: 'A', to: 'B', type: 2 }],
-            [{ from: 'A', to: 'C', type: 1 }, { from: 'A', to: 'C', type: 1 }],
-            [{ from: 'D', to: 'B', type: 1 }, { from: 'D', to: 'B', type: 1 }],
-        ]);
-
-        const items = Array.from(edges).sort(compareEdges);
-        expect(items).toEqual([
-            { from: 'A', to: 'B', type: 1 },
-            { from: 'A', to: 'B', type: 2 },
-            { from: 'A', to: 'C', type: 1 },
-            { from: 'D', to: 'B', type: 1 },
-        ]);
-
-        let calledCount = 0;
-        edges.forEach((value, key, collection) => {
-            expect(value).toBe(key);
-            expect(edges.has(key)).toBe(true);
-            expect(collection).toBe(edges);
-            calledCount++;
-        });
-        expect(calledCount).toBe(edges.size);
-    });
-
-    it('keeps the original insertion order', () => {
-        const edges = new HashSet<number>(n => n % 10, (a, b) => a === b);
-        edges.add(1);
-        edges.add(2);
-        edges.add(3);
-        edges.add(11);
-        edges.add(22);
-        edges.add(33);
-
-        expect(Array.from(edges)).toEqual([1, 2, 3, 11, 22, 33]);
-
-        edges.add(2);
-        edges.add(11);
-        edges.add(4);
-        expect(Array.from(edges)).toEqual([1, 2, 3, 11, 22, 33, 4]);
+        expect(Array.from(edges)).toEqual([
+            [{ from: 'A', to: 'B', type: 1 }, 10],
+            [{ from: 'A', to: 'B', type: 2 }, 20],
+            [{ from: 'A', to: 'C', type: 1 }, 30],
+            [{ from: 'D', to: 'B', type: 1 }, 40],
+            [{ from: 'A', to: 'F', type: 1 }, 60],
+            [{ from: 'A', to: 'B', type: 3 }, 73],
+            [{ from: 'A', to: 'B', type: 4 }, 74],
+        ] satisfies (readonly [Edge, number])[]);
     });
 });
-
-interface Edge {
-    readonly from: string;
-    readonly to: string;
-    readonly type: number;
-}
-
-function hashEdge(value: Edge): number {
-    return hashTuple(value.from, value.to, value.type);
-}
-
-function equalEdges(a: Edge, b: Edge): boolean {
-    return (
-        a.from === b.from &&
-        a.to === b.to &&
-        a.type === b.type
-    );
-}
-
-function compareEdges(a: Edge, b: Edge): number {
-    let result = (
-        a.from < b.from ? -1 :
-        a.from > b.from ? 1 :
-        0
-    );
-    if (result !== 0) {
-        return result;
-    }
-    result = (
-        a.to < b.to ? -1 :
-        a.to > b.to ? 1 :
-        0
-    );
-    if (result !== 0) {
-        return result;
-    }
-    return (
-        a.type < b.type ? -1 :
-        a.type > b.type ? 1 :
-        0
-    );
-}

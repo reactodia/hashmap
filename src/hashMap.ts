@@ -10,17 +10,6 @@ export interface ReadonlyHashMap<K, V> extends ReadonlyMap<K, V> {
 }
 
 /**
- * Represents a read-only hash set data structure that can be cloned.
- */
-export interface ReadonlyHashSet<K> extends ReadonlySet<K> {
-    /**
-     * Creates a mutable copy of this set with the same hash
-     * and equality functions.
-     */
-    clone(): HashSet<K>;
-}
-
-/**
  * Hash map data structure with custom hash and equality functions
  * to use arbitrary composite keys.
  *
@@ -40,14 +29,16 @@ export interface ReadonlyHashSet<K> extends ReadonlySet<K> {
  * map.delete({ from: 'A', to: 'B' });
  * ```
  */
-export class HashMap<K, V> implements ReadonlyMap<K, V> {
+export class HashMap<K, V> implements Map<K, V>, ReadonlyMap<K, V> {
     private readonly _keys = new Map<number, K[]>();
     private readonly _map = new Map<K, V>();
+
+    [Symbol.toStringTag] = 'HashMap';
 
     constructor(
         private readonly _hashKey: (key: K) => number,
         private readonly _equalKeys: (k1: K, k2: K) => boolean,
-        entries?: Iterable<readonly [K, V]>
+        entries?: Iterable<readonly [K, V]> | null
     ) {
         if (entries) {
             for (const [key, value] of entries) {
@@ -84,6 +75,23 @@ export class HashMap<K, V> implements ReadonlyMap<K, V> {
             }
         }
         return undefined;
+    }
+
+    getOrInsert(key: K, defaultValue: V): V {
+        if (this.has(key)) {
+            return this.get(key)!;
+        }
+        this.set(key, defaultValue);
+        return defaultValue;
+    }
+
+    getOrInsertComputed(key: K, callback: (key: K) => V): V {
+        if (this.has(key)) {
+            return this.get(key)!;
+        }
+        const insertedValue = callback(key);
+        this.set(key, insertedValue);
+        return insertedValue;
     }
 
     set(key: K, value: V): this {
@@ -140,7 +148,7 @@ export class HashMap<K, V> implements ReadonlyMap<K, V> {
         return new HashMap<K, V>(this._hashKey, this._equalKeys, this);
     }
 
-    forEach(callback: (value: V, key: K, map: ReadonlyMap<K, V>) => void): void {
+    forEach(callback: (value: V, key: K, map: Map<K, V>) => void): void {
         for (const [key, value] of this) {
             callback(value, key, this);
         }
@@ -160,75 +168,5 @@ export class HashMap<K, V> implements ReadonlyMap<K, V> {
 
     [Symbol.iterator](): MapIterator<[K, V]> {
         return this.entries();
-    }
-}
-
-/**
- * Hash set data structure with custom hash and equality functions
- * to use arbitrary composite items.
- */
-export class HashSet<K> implements ReadonlyHashSet<K> {
-    private _map: HashMap<K, true>;
-
-    constructor(
-        private readonly _hashCode: (key: K) => number,
-        private readonly _equals: (k1: K, k2: K) => boolean,
-        items?: Iterable<K>
-    ) {
-        this._map = new HashMap(_hashCode, _equals);
-        if (items) {
-            for (const item of items) {
-                this.add(item);
-            }
-        }
-    }
-
-    get size(): number {
-        return this._map.size;
-    }
-
-    has(key: K): boolean {
-        return this._map.has(key);
-    }
-
-    add(key: K): this {
-        this._map.set(key, true);
-        return this;
-    }
-
-    delete(key: K): boolean {
-        return this._map.delete(key);
-    }
-
-    clear(): void {
-        this._map.clear();
-    }
-
-    clone(): HashSet<K> {
-        const clone = new HashSet<K>(this._hashCode, this._equals);
-        this.forEach(key => clone.add(key));
-        return clone;
-    }
-
-    forEach(callback: (value: K, key: K, set: ReadonlySet<K>) => void): void {
-        this._map.forEach((_value, key) => callback(key, key, this));
-    }
-
-    keys(): SetIterator<K> {
-        return this._map.keys();
-    }
-
-    values(): SetIterator<K> {
-        return this._map.keys();
-    }
-
-    *entries(): SetIterator<[K, K]> {
-        for (const key of this.keys()) {
-            yield [key, key];
-        }
-    }
-
-    [Symbol.iterator](): SetIterator<K> {
-        return this._map.keys();
     }
 }

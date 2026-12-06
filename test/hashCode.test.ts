@@ -1,8 +1,8 @@
-import { expect, test } from 'vitest';
+import { expect, describe, it, test } from 'vitest';
 
 import {
     chainHash, dropHighestNonSignBit, hashBigInt, hashNumber, hashString,
-    hashTuple, hashValue,
+    hashTuple, hashValue, shallowArrayEqual,
 } from '../src/hashCode.js';
 
 test('dropHighestNonSignBit()', () => {
@@ -63,4 +63,69 @@ test('hashTuple()', () => {
             hashNumber(tuple.length)
         )
     );
+});
+
+describe('shallowArrayEqual()', () => {
+    it('compares empty arrays as equal', () => {
+        expect(shallowArrayEqual([], [])).toBeTruthy();
+    });
+
+    it('compares arrays with same values as equal', () => {
+        const obj = {
+            get foo() { return 42 }
+        };
+        const arr = [1, 2, 3];
+        const a = [
+            42, 'some string!', -123456789012345678n, false, true, undefined, null, obj, arr
+        ];
+        const b = [
+            42, 'some string!', -123456789012345678n, false, true, undefined, null, obj, arr
+        ];
+        expect(shallowArrayEqual(a, b)).toBeTruthy();
+    });
+
+    it('compares different length arrays as non-equal', () => {
+        const obj = {
+            get foo() { return 42 }
+        };
+        const arr = [1, 2, 3];
+        const a = [
+            42, 'some string!', -123456789012345678n, false, true, undefined, null,
+        ];
+        const b = [
+            42, 'some string!', -123456789012345678n, false, true, undefined, null, obj, arr
+        ];
+        expect(shallowArrayEqual(a, b)).toBeFalsy();
+    });
+
+    it('compares values with Object.is', () => {
+        expect(shallowArrayEqual(
+            [-0, NaN, undefined, 0 / 0, Symbol.iterator],
+            [-0, NaN, undefined, 0 / 0, Symbol.iterator]
+        )).toBeTruthy();
+
+        expect(shallowArrayEqual([-0], [0])).toBeFalsy();
+    });
+
+    it('handles sparse arrays the same way as normal arrays', () => {
+        expect(shallowArrayEqual(
+            [1,, 3,, 5],
+            [1,, 3,, 5]
+        )).toBeTruthy();
+
+        expect(shallowArrayEqual(
+            [1,, 3,,],
+            [1, undefined, 3, undefined,]
+        )).toBeTruthy();
+
+        const sparse: number[] = [];
+        sparse[0] = 1;
+        sparse[2] = 3;
+        sparse[4] = 5;
+
+        expect(shallowArrayEqual(
+            [1,, 3,, 5],
+            sparse
+        )).toBeTruthy();
+    });
 });

@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
-        "target": "es2021",
-        "module": "NodeNext",
+        "target": "es2025",
+        "module": "nodenext",
         "moduleResolution": "nodenext",
         "forceConsistentCasingInFileNames": true,
         "isolatedModules": true,
