@@ -1,6 +1,6 @@
 {
     "name": "@reactodia/hashmap",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "description": "HashMap and HashSet collections with composite keys and custom hash and equality functions",
     "repository": {
         "type": "git",
@@ -27,9 +27,9 @@
         "clean": "rimraf dist"
     },
     "devDependencies": {
-        "rimraf": "^6.1.0",
-        "typescript": "^5.9.3",
-        "vitest": "^4.0.8"
+        "rimraf": "^6.1.4",
+        "typescript": "^7.1.1-rc",
+        "vitest": "^5.1.2"
     },
     "type": "module",
     "main": "dist/index.js",

@@ -76,6 +76,8 @@ Returns a copy of the map with the same entries, hash and equality functions for
 
 Fully compatible with built-in [`Set`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set) with a different constructor and an additional method.
 
+**Note**: [`union()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/union), [`intersection()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/intersection), [`difference()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/difference), [`symmetricDifference()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/symmetricDifference), [`isSubsetOf()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/isSubsetOf), [`isSupersetOf()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/isSupersetOf) and [`isDisjointFrom()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/isDisjointFrom) will throw an error unless the other set is also a `HashSet` instance with strictly equal `hash` and `equals` functions.
+
 The `HashSet` keeps the entries in the original insertion order the same way as the built-in `Set` does.
 
 ##### `HashSet<T>(hash, equals, items?)` constructor
@@ -139,7 +141,7 @@ hash = chainHash(hash, hashValue(key.fieldC));
 
 The formula for chained hash is `(Math.imul(hash, 31) + added) | 0`.
 
-#### `hashTuple(...values): number`
+#### `hashTuple(...values: PrimitiveValue[]): number`
 
 Utility function to compute hash for a tuple of primitive values, equivalent to subsequent calls to `chainHash()` with `hashValue()` for each argument with the initial hash value of a hashed tuple length:
 
@@ -151,6 +153,16 @@ hash = chainHash(hash, hashValue(key.fieldA));
 hash = chainHash(hash, hashValue(key.fieldB));
 hash = chainHash(hash, hashValue(key.fieldC));
 ```
+
+#### `hashTupleArray(values: readonly PrimitiveValue[]): number`
+
+Same as `hashTuple(...values)` i.e. accepts an array instead of separate arguments.
+
+#### `shallowArrayEqual(a: readonly PrimitiveValue[], b: readonly PrimitiveValue[]): boolean`
+
+Utility function to determine whether `a` and `b` are arrays of same values in the same order.
+
+The values are checked for equality with [`Object.is`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is).
 
 #### `dropHighestNonSignBit(hash: number): number`
 

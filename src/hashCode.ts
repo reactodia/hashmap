@@ -47,7 +47,7 @@ export function hashBigInt(value: bigint): number {
     return Number((value >= 0n ? value : -value) % 0x80000000n);
 }
 
-type PrimitiveValue = string | number | boolean | bigint | undefined | null;
+export type PrimitiveValue = string | number | boolean | bigint | undefined | null;
 
 export function hashValue(value: PrimitiveValue): number {
     switch (typeof value) {
@@ -61,9 +61,25 @@ export function hashValue(value: PrimitiveValue): number {
 }
 
 export function hashTuple(...values: readonly PrimitiveValue[]): number {
+    return hashTupleArray(values);
+}
+
+export function hashTupleArray(values: readonly PrimitiveValue[]): number {
     let hash = values.length | 0;
     for (const value of values) {
         hash = chainHash(hash, hashValue(value));
     }
     return hash;
+}
+
+export function shallowArrayEqual<T>(a: readonly T[], b: readonly T[]): boolean {
+    if (a.length === b.length) {
+        for (let i = 0; i < a.length; i++) {
+            if (!Object.is(a[i], b[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+    return false;
 }
